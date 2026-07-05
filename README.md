@@ -133,6 +133,7 @@ The signing key and issuer are read from the environment (the key is never commi
 | `OIDC_ID_TOKEN_TTL` | optional | id_token lifetime in seconds. Default `300`. An id_token is verified immediately by the RP, so keep it short; widen only for a specific RP that needs it. |
 | `OIDC_EMAIL_VERIFIED_POLICY` | optional | `never` (default) or `always`. `never` omits the `email_verified` claim entirely. Only set `always` when your operational policy guarantees email integrity (LDAP sync / admin-approved changes); otherwise an RP that auto-links by verified email could be tricked into account takeover. |
 | `OIDC_CORS_ORIGINS` | optional | Comma-separated exact origins allowed to read `/oauth/userinfo` from browser JS. **Empty by default (no CORS headers, no wildcard).** Server-to-server RPs (Forgejo, Grafana, Wazuh, RunDeck backends) do not need this. Add only browser-SPA RP origins; they are echoed back per-origin, never `*`. |
+| `OIDC_FORCE_CONSENT` | optional | Controls the consent screen ("Authorize &lt;app&gt;?"). Unset/`false` (default) = **first-login-only**: the screen is shown the first time a user authorizes a client for some scopes, then skipped while a valid token still covers them. `true` = always ask (Doorkeeper's default). **Note: this is a Doorkeeper-wide setting and affects the consent screen for every OAuth2 client on this Redmine, not just OIDC RPs.** |
 
 ### Which of these do I actually need?
 
@@ -172,6 +173,12 @@ The remaining variables are opt-in. Add one only when its specific condition bel
 
 - **`OIDC_ID_TOKEN_TTL`** — the default `300` (5 minutes) is fine for almost
   everyone. Only change it if a specific RP rejects tokens for being too short-lived.
+
+- **`OIDC_FORCE_CONSENT`** — leave unset for the usual experience: the "Authorize
+  &lt;app&gt;?" screen appears only on a user's **first** login to each client, then is
+  skipped on subsequent logins. Set it to `true` only if you want the consent
+  screen shown on **every** login. Remember this toggle is Doorkeeper-wide: it
+  governs the consent screen for all OAuth2 clients on this Redmine.
 
 ## Registering a client
 

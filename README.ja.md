@@ -4,7 +4,7 @@
 
 **Redmine 内蔵の OAuth2 プロバイダの上に OpenID Connect 層を追加し、Redmine を IdP（OpenID Connect プロバイダ）にする小さなプラグインです。[Forgejo](https://forgejo.org/) などの外部アプリを、Redmine アカウントでログインさせられます。**
 
-Redmine 6.1 は OAuth2 プロバイダ機能 (同梱の `doorkeeper` gem) を標準で持っています。このプラグインは、その上に OpenID Connect 層 — discovery ドキュメント・JWKS エンドポイント・ID トークン発行・userinfo エンドポイント — を追加します。外部の OIDC gem は一切使わず、`jwt` gem だけを ID トークンの署名／整形に用います。
+Redmine 6.1 は OAuth2 プロバイダ機能（同梱の `doorkeeper` gem）を標準で持っています。このプラグインは、その上に OpenID Connect 層 — discovery ドキュメント・JWKS エンドポイント・ID トークン発行・userinfo エンドポイント — を追加します。外部の OIDC gem は一切使わず、`jwt` gem だけを ID トークンの署名／整形に用います。
 
 プラグイン本体は**外部への通信を一切行いません**。Redmine のユーザを読み、トークンをローカルで署名するだけの純粋な IdP です。そのため、**閉域環境（オンプレ／社内ネットワーク）でもそのまま動作します。** RSA 署名鍵はリポジトリには置かず、環境変数から注入します。
 
@@ -133,6 +133,7 @@ curl https://redmine.example.com/oauth/discovery/keys               # kid 付き
 | `OIDC_ID_TOKEN_TTL` | 任意 | id_token の有効期限（秒）。既定 `300`。id_token は RP が受領後すぐ検証するので短く保つ。特定 RP が必要とする場合のみ延ばす。 |
 | `OIDC_EMAIL_VERIFIED_POLICY` | 任意 | `never`（既定）または `always`。`never` は `email_verified` クレームを一切出さない。メール整合が担保されている場合（LDAP 同期・管理者承認による変更など）のみ `always` を指定する。さもないと、メールで自動リンクする RP がアカウント乗っ取りに悪用されうる。 |
 | `OIDC_CORS_ORIGINS` | 任意 | `/oauth/userinfo` をブラウザ JS から読むことを許可するオリジンのカンマ区切りリスト。**既定は空（CORS ヘッダなし・ワイルドカードなし）**。サーバ間連携の RP（Forgejo・Grafana・Wazuh・RunDeck のバックエンド）には不要。ブラウザ SPA 型 RP のオリジンのみ追加する。許可時もオリジンごとにエコーバックし、`*` は使わない。 |
+| `OIDC_FORCE_CONSENT` | 任意 | 承認画面（「&lt;アプリ&gt; を承認しますか？」）の挙動を制御する。未設定/`false`（既定）= **初回のみ**: ユーザーが各クライアントを初めて承認するときだけ画面を表示し、以降は有効なトークンが同じ scope をカバーしている限りスキップする。`true` = 毎回表示（Doorkeeper の既定）。**注意: これは Doorkeeper 全体の設定で、OIDC の RP に限らず、この Redmine 上の全 OAuth2 クライアントの承認画面に影響する。** |
 
 ### 結局どれを設定すればいい？
 
@@ -159,6 +160,8 @@ OIDC_ISSUER=https://redmine.example.com
   例: `OIDC_CORS_ORIGINS=https://spa.example.com`
 
 - **`OIDC_ID_TOKEN_TTL`** — 既定の `300`（5分）でほぼ問題ない。特定の RP が「有効期限が短すぎる」と拒否する場合にのみ変更する。
+
+- **`OIDC_FORCE_CONSENT`** — 通常はそのまま（未設定）でよい。この場合「&lt;アプリ&gt; を承認しますか？」画面は、各クライアントへの**初回**ログイン時だけ表示され、以降のログインではスキップされる。**毎回**承認画面を出したい場合のみ `true` にする。このトグルは Doorkeeper 全体に効く点に注意（この Redmine 上の全 OAuth2 クライアントの承認画面を制御する）。
 
 ## クライアントの登録
 

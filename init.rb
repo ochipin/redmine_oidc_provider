@@ -91,6 +91,50 @@ rescue StandardError => e
   Rails.logger.error("[redmine_oidc_provider] failed to register nonce attribute: #{e.class}: #{e.message}")
 end
 
+# --- consent screen: first-login-only (default) -----------------------------
+#
+# Doorkeeper shows a consent screen ("Authorize <app>?") on /oauth/authorize.
+# By default it shows EVERY time. We change the default to "first login only":
+# the screen appears the first time a user authorizes a client, and is skipped
+# afterwards while a still-valid token for that client exists. Set
+# OIDC_FORCE_CONSENT=true to keep Doorkeeper's always-ask behaviour.
+#
+# WHY the config block (and not Doorkeeper's built-in token match): Doorkeeper's
+# own consent skip (`can_authorize_response?`) is gated on
+# `custom_access_token_attributes.empty?`. Because this plugin registers `nonce`
+# as a custom attribute, that built-in path is permanently off for us, leaving
+# the `skip_authorization` config block as the only lever.
+#
+# HOW we install it — and why the naive versions failed:
+#   Doorkeeper reads the block from `Doorkeeper.config.skip_authorization`.
+#   Setting @skip_authorization on the live config directly did NOT stick,
+#   because Redmine core (and/or Doorkeeper setup) later calls
+#   `Doorkeeper.configure`, which does `@config = Builder…` — it REPLACES the
+#   whole config object, discarding our ivar. We also must NOT call
+#   `Doorkeeper.configure` ourselves: that rebuild would drop core's own settings
+#   (scopes, the nonce custom attribute, …).
+#   So instead we prepend the getter on the stable gem PORO Doorkeeper::Config:
+#   #skip_authorization always returns OUR proc. This is the exact same seam as
+#   the nonce ConfigExtension above (prepend a class loaded once, compose via
+#   super only when we defer), survives every config rebuild, and is idempotent
+#   via the include? guard.
+#
+# CAVEAT: `skip_authorization` is Doorkeeper-wide, so this governs the consent
+# screen for ALL OAuth2 clients on this Redmine, not only OIDC RPs. Intentional,
+# documented in the README. begin/rescue so any incompatibility logs a line and
+# leaves the default (always-consent) behaviour intact rather than breaking boot.
+begin
+  require File.expand_path('lib/redmine_oidc_provider/consent_extension', __dir__)
+
+  unless Doorkeeper::Config.include?(RedmineOidcProvider::ConsentExtension)
+    Doorkeeper::Config.prepend(RedmineOidcProvider::ConsentExtension)
+    mode = RedmineOidcProvider::Consent.force_consent? ? 'always ask (OIDC_FORCE_CONSENT)' : 'first-login-only'
+    Rails.logger.info("[redmine_oidc_provider] consent screen mode: #{mode}")
+  end
+rescue StandardError => e
+  Rails.logger.error("[redmine_oidc_provider] failed to configure consent screen; leaving default (always ask): #{e.class}: #{e.message}")
+end
+
 Redmine::Plugin.register :redmine_oidc_provider do
   name 'Redmine OIDC Provider'
   author 'Suguru Ochiai'
@@ -98,6 +142,6 @@ Redmine::Plugin.register :redmine_oidc_provider do
               'the built-in OAuth2 provider, so external apps like Forgejo ' \
               'can authenticate users with their Redmine accounts. No external ' \
               'OIDC gem; only jwt is used.'
-  version '0.1.0'
+  version '0.3.0'
   requires_redmine version_or_higher: '6.1.0'
 end
