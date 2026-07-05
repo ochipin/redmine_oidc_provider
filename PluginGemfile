@@ -1,0 +1,6 @@
+# frozen_string_literal: true
+
+# Only dependency: the JWT library, for signing OIDC ID tokens (RS256) and
+# building the JWKS. No doorkeeper-openid_connect — this plugin builds the OIDC
+# layer itself on top of Redmine core's built-in OAuth2 provider.
+gem 'jwt', '~> 2.7'

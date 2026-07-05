@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+
+# OAuth2「アプリケーション」フォームの scope チェックボックスに、分かりやすい
+# ラベルを与えるためのキー。フォームは各権限を
+#   l_or_humanize(permission.name, prefix: 'permission_')
+# で描画するので、permission_openid などを定義すると、素の humanize
+# (「Openid / Profile / Email」) が下記の明示ラベルに置き換わる。
+# コア側はこれらのキーを使っていないため、完全に追加のみで副作用なし。
+ja:
+  permission_openid: "OpenID Connect サインイン (openid) ※OIDCクライアントに必須"
+  permission_profile: "OIDC プロフィール情報 (profile: 氏名・ログイン名)"
+  permission_email: "OIDC メールアドレス (email, email_verified)"

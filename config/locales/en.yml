@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+# These keys give the OIDC scopes readable labels in Redmine's OAuth2
+# "Applications" form. The form renders one checkbox per
+# Redmine::AccessControl permission and labels it with
+#   l_or_humanize(permission.name, prefix: 'permission_')
+# so defining `permission_openid` etc. here turns the bare humanized
+# "Openid / Profile / Email" into clear, self-documenting labels.
+# Nothing in Redmine core uses these keys, so this is purely additive.
+en:
+  permission_openid: "OpenID Connect sign-in (openid) — required for OIDC clients"
+  permission_profile: "OIDC profile claims (profile: name, login)"
+  permission_email: "OIDC email claim (email, email_verified)"
